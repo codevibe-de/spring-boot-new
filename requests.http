@@ -156,3 +156,36 @@ Content-Type: application/json
     "P-11": 1
   }
 }
+
+### --- chapter 160 ---
+
+### c) health
+GET http://localhost:8080/actuator/health
+
+### c) info
+GET http://localhost:8080/actuator/info
+
+### c) log level of the order service
+GET http://localhost:8080/actuator/loggers/pizza.order
+
+### c) switch the order service to DEBUG at runtime
+POST http://localhost:8080/actuator/loggers/pizza.order
+Content-Type: application/json
+
+{
+  "configuredLevel": "DEBUG"
+}
+
+### c) order, now with the debug output of the discount
+POST http://localhost:8080/orders
+Content-Type: application/json
+
+{
+  "phoneNumber": "+49 123 456789",
+  "itemQuantities": {
+    "P-11": 1
+  }
+}
+
+### d) health of the delivery time service only
+GET http://localhost:8080/actuator/health/deliveryTime

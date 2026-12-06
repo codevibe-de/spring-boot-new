@@ -1,118 +1,60 @@
-# Übungen zum Kapitel "150 - REST-Clients"
+# Übungen zum Kapitel "160 - Profile, Logging, Actuator"
 
-Die Pizza-App rechnet heute für jede Bestellung mit derselben Lieferzeit, dem Wert von
-`app.order.delivery-time-in-minutes`. In dieser Übung fragt sie stattdessen einen externen
-Analysedienst, den Lieferzeit-Dienst, der die Lieferzeit aus der Postleitzahl des Kunden schätzt.
+Die Pizza-App läuft bisher überall gleich: dieselbe Lieferzeit, dieselben Log-Ausgaben, und von außen sieht man nicht,
+ob sie gesund ist. In dieser Übung bekommt sie ein Profil für die Entwicklung, ordentliches Logging statt
+`System.out` und mit dem Actuator Endpunkte für den Betrieb.
 
-Der Lieferzeit-Dienst liegt als einzelne Java-Datei im Projekt und braucht keinen Build. Starten Sie
-ihn in einem eigenen Terminal im Projektverzeichnis:
+Probieren Sie jeden Schritt mit den Anfragen in `requests.http` aus, die Anfragen zu diesem Kapitel stehen unten in der
+Datei. Die Tests unter `src/test/java` müssen nach jedem Schritt grün bleiben.
 
-````shell
-java src/services/java/DeliveryTimeService.java
-````
+Vorbereitet sind der Test `pizza.actuator.ActuatorTest` (noch mit `@Disabled`) und die Anfragen in `requests.http`.
+Ein Profil kennt das Projekt schon: `h2server` aus Kapitel 115 (`application-h2server.properties`).
 
-Er läuft auf Port 8081 und beantwortet `GET /estimates?postalCode=40302` mit
-`{"postalCode":"40302","minutes":27}`. Er hat nur Daten für die Gebiete 40, 88, 97 und 99 (die ersten
-beiden Ziffern der Postleitzahl), für alle anderen antwortet er mit 404. Das Gebiet 99 ist
-überlastet: Dort kommt die Antwort erst nach 5 Sekunden.
+## a) Ein Profil `dev`
 
-Probieren Sie jeden Schritt mit den Anfragen in `requests.http` aus, die Anfragen zu diesem Kapitel
-stehen unten in der Datei. Die Tests unter `src/test/java` müssen nach jedem Schritt grün bleiben.
+* Legen Sie `src/main/resources/application-dev.properties` an. Setzen Sie dort die Lieferzeit
+  `app.order.delivery-time-in-minutes` auf 5 Minuten und schalten Sie die SQL-Ausgabe ab
+  (`spring.jpa.show-sql=false`).
+* Starten Sie die Anwendung mit dem Profil `dev`: in IntelliJ in der Run-Konfiguration unter „Active profiles“, auf der
+  Kommandozeile mit `--spring.profiles.active=dev`.
+* Prüfen Sie im Log, welches Profil aktiv ist und welche Lieferzeit die Ausgabe `Using configuration: ...` zeigt.
+* Wie aktivieren Sie `dev` und `h2server` gleichzeitig? Was gilt, wenn beide Profile dieselbe Property setzen?
 
-Vorbereitet sind die Klasse `pizza.delivery.DeliveryTimeClient`, die schon in den `OrderService`
-injiziert wird, die Methode `getDeliveryTimeInMinutes()` im `OrderService` und die Property
-`app.delivery-time.base-url`.
+## b) Logging statt `System.out`
 
-## a) Die Lieferzeit beim Lieferzeit-Dienst erfragen
+Der `OrderService` hat schon einen Logger `log` (SLF4J), schreibt aber an zwei Stellen noch mit `System.out`.
 
-* Ergänzen Sie in der `pom.xml` (bzw. `build.gradle`) den Starter `spring-boot-starter-restclient`.
-* Legen Sie ein Record `pizza.delivery.DeliveryEstimate` mit den Feldern `postalCode` und `minutes`
-  an.
-* Lassen Sie sich im Konstruktor von `DeliveryTimeClient` einen `RestClient.Builder` und die Property
-  `app.delivery-time.base-url` injizieren. Bauen Sie daraus einen `RestClient` mit dieser Basis-URL.
-* Implementieren Sie `getDeliveryTimeInMinutes()`: `GET /estimates?postalCode=...` aufrufen, die
-  Antwort als `DeliveryEstimate` lesen und `minutes` zurückgeben.
+* Ersetzen Sie in `dumpConfiguration()` die Ausgabe durch `log.info(...)`. Nutzen Sie Platzhalter `{}` statt
+  String-Verkettung.
+* Ersetzen Sie die Ausgabe zum Rabatt in `placeOrder()` durch `log.debug(...)`.
+* Setzen Sie im Profil `dev` das Log-Level für das Paket `pizza` auf `DEBUG` (`logging.level.pizza=DEBUG`). Bestellen
+  Sie einmal mit und einmal ohne `dev`: Wann erscheint die Rabatt-Zeile?
+* Optional: Schreiben Sie das Log im Profil `dev` zusätzlich in eine Datei (`logging.file.name=logs/pizza-app.log`).
 
-````java
-DeliveryEstimate estimate = restClient.get()
-        .uri("/estimates?postalCode={postalCode}", postalCode)
-        .retrieve()
-        .body(DeliveryEstimate.class);
-````
+## c) Actuator
 
-* Rufen Sie den `DeliveryTimeClient` in `OrderService#getDeliveryTimeInMinutes()` mit der Postleitzahl
-  aus der Adresse des Kunden auf. Kunden ohne Adresse bekommen weiter den Wert aus der Property.
+* Ergänzen Sie in der `pom.xml` (bzw. `build.gradle`) den Starter `spring-boot-starter-actuator`.
+* Rufen Sie `/actuator/health` auf. Was sehen Sie, und was sehen Sie nach
+  `management.endpoint.health.show-details=always` in `application.properties`?
+* Über HTTP ist ohne weitere Konfiguration nur `health` erreichbar. Schalten Sie zusätzlich `info` und `loggers` frei
+  (`management.endpoints.web.exposure.include=...`).
+* Füllen Sie `/actuator/info`: Mit `management.info.env.enabled=true` erscheinen alle Properties unter `info.*`, etwa
+  `info.app.name=Pizza App` und `info.app.description`.
+* Ändern Sie das Log-Level zur Laufzeit: Fragen Sie `/actuator/loggers/pizza.order` ab, setzen Sie es per `POST` auf
+  `DEBUG` und bestellen Sie. Die Rabatt-Zeile erscheint jetzt ohne Neustart und ohne Profil `dev`.
+* Entfernen Sie `@Disabled` aus `ActuatorTest`; die Tests müssen grün sein.
 
-Bestellen Sie für Enrico Pallazzo (Postleitzahl 40302). Was steht in `estimatedTimeOfDelivery`, und
-was zeigt das Terminal des Lieferzeit-Dienstes?
+> **Hinweis:** Geben Sie im echten Betrieb nicht einfach alle Endpunkte frei (`*`). `env`, `configprops` oder
+> `heapdump` verraten Interna wie Passwörter und gehören höchstens hinter Spring Security.
 
-## b) Wenn der Lieferzeit-Dienst nicht antwortet
+## d) Bonus: Ein eigener HealthIndicator
 
-Probieren Sie drei Fälle aus und beobachten Sie, was der Aufrufer von `POST /orders` bekommt:
+Ob der Lieferzeit-Dienst aus Kapitel 150 erreichbar ist, interessiert den Betrieb auch.
 
-* der Kunde aus dem Gebiet 12 (`+49 30 12345` in `requests.http`, erst anlegen)
-* der Lieferzeit-Dienst ist gestoppt
-* der Kunde aus dem Gebiet 99 (`+49 361 99084`, erst anlegen)
-
-Eine Bestellung soll nicht daran scheitern, dass der Lieferzeit-Dienst keine Lieferzeit liefert. Fangen
-Sie im `OrderService` die `RestClientException` ab, schreiben Sie eine Warnung ins Log und nehmen Sie
-den Wert aus `app.order.delivery-time-in-minutes`.
-
-Gegen den langsamen Fall hilft das noch nicht. Setzen Sie in der `application.properties` einen
-Read-Timeout für alle HTTP-Clients:
-
-````properties
-spring.http.clients.read-timeout=2s
-````
-
-Wie lange dauert die Bestellung im Gebiet 99 jetzt?
-
-`placeOrder()` ist `@Transactional`, und der Aufruf des Lieferzeit-Dienstes passiert mitten in der
-Transaktion. Was bedeutet das, wenn der Lieferzeit-Dienst langsam ist? Wo gehört der Aufruf besser hin?
-
-## c) Bonus: derselbe Client als HTTP-Interface
-
-Legen Sie ein Interface `pizza.delivery.DeliveryTimeApi` an:
-
-````java
-@HttpExchange("/estimates")
-public interface DeliveryTimeApi {
-
-    @GetExchange
-    DeliveryEstimate getEstimate(@RequestParam String postalCode);
-}
-````
-
-Spring Boot erzeugt die Implementierung, wenn Sie das Interface an `PizzaApp` importieren:
-
-````java
-@ImportHttpServices(group = "delivery-time", types = DeliveryTimeApi.class)
-````
-
-Die Basis-URL der Gruppe `delivery` setzen Sie in der `application.properties`:
-
-````properties
-spring.http.serviceclient.delivery-time.base-url=${app.delivery-time.base-url}
-````
-
-Lassen Sie `DeliveryTimeClient` statt des `RestClient` die `DeliveryTimeApi` benutzen. Gilt der
-Read-Timeout aus b) auch hier?
-
-## d) Bonus: ein Interface für Controller und Client
-
-Ziehen Sie aus dem `ProductRestController` ein Interface `pizza.product.ProductApi` heraus, das die
-HTTP-Abbildung mit `@HttpExchange("/products")` und `@GetExchange` beschreibt, und lassen Sie den
-Controller es implementieren, ohne eigene `@GetMapping`s.
-
-Schreiben Sie einen Test `ProductApiTest` mit `@SpringBootTest(webEnvironment = RANDOM_PORT)`, der
-mit demselben Interface als Client gegen die laufende Anwendung ein Produkt abruft:
-
-````java
-RestClient restClient = RestClient.create("http://localhost:" + port);
-ProductApi client = HttpServiceProxyFactory
-        .builderFor(RestClientAdapter.create(restClient))
-        .build()
-        .createClient(ProductApi.class);
-````
-
-Für welche APIs eignet sich ein gemeinsames Interface, für welche nicht?
+* Legen Sie `pizza.delivery.DeliveryTimeHealthIndicator` an: eine `@Component`, die
+  `org.springframework.boot.health.contributor.HealthIndicator` implementiert. `health()` fragt über den
+  `DeliveryTimeClient` die Lieferzeit für die Postleitzahl `40302` ab und meldet `Health.up()` mit der Lieferzeit als
+  Detail, bei einer `RestClientException` `Health.down(e)`.
+* Rufen Sie `/actuator/health` einmal mit und einmal ohne laufenden Lieferzeit-Dienst auf
+  (`java src/services/java/DeliveryTimeService.java`). Unter welchem Namen erscheint Ihr Indikator, und welchen
+  HTTP-Status hat die Antwort, wenn der Dienst fehlt?
