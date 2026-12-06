@@ -12,7 +12,7 @@
 
     <groupId>de.codevibe</groupId>
     <artifactId>pizza-app</artifactId>
-    <version>150</version>
+    <version>160</version>
     <packaging>jar</packaging>
 
     <properties>
