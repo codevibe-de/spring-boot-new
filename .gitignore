@@ -25,5 +25,6 @@ build/
 /.java-version
 
 # other
+/logs/
 /h2-data/pizzadb.mv.db
 /src/demo/java/

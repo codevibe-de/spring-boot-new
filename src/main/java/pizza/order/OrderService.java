@@ -52,12 +52,9 @@ public class OrderService {
 
     @PostConstruct
     public void dumpConfiguration() {
-        System.out.printf("""
-                Using configuration:
-                - deliveryTimeInMinutes=%d
-                - discountDays=%s
-                - discountRate=%2.2f
-                %n""", orderProperties.deliveryTimeInMinutes(), orderProperties.discountDays(), orderProperties.discountRate());
+        // exercise b): logged instead of printed
+        log.info("Using configuration: deliveryTimeInMinutes={}, discountDays={}, discountRate={}",
+                orderProperties.deliveryTimeInMinutes(), orderProperties.discountDays(), orderProperties.discountRate());
     }
 
     //
@@ -92,8 +89,9 @@ public class OrderService {
         BigDecimal discountedTotalPrice = totalPrice
                 .multiply(BigDecimal.valueOf(1.0 - todaysDiscountRate / 100.0))
                 .setScale(2, RoundingMode.HALF_UP);
-        System.out.println("Reducing price of order from " + totalPrice + " to " + discountedTotalPrice
-                + " due to today's discount of " + todaysDiscountRate + "%");
+        // exercise b): only visible with logging.level.pizza=DEBUG (profile dev) or via /actuator/loggers (c)
+        log.debug("Reducing price of order from {} to {} due to today's discount of {}%",
+                totalPrice, discountedTotalPrice, todaysDiscountRate);
 
         // create order
         Order order = new Order(
