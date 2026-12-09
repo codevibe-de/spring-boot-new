@@ -60,9 +60,6 @@ Erstellen Sie eine eigene Konfiguration mit einer `SecurityFilterChain`-Bean, di
 Die Benutzer melden sich per Basic-Auth an. Weil die API keine Formulare im Browser bedient, können Sie den
 CSRF-Schutz abschalten.
 
-Tipp: Wenn ein öffentlicher Aufruf mit einem Fehler endet, leitet Spring intern auf `/error` weiter. Was liefert ein
-unbekannter Pfad, wenn `/error` nicht freigegeben ist?
-
 Jetzt, da bei einer Bestellung ein angemeldeter Kunde dahintersteht: Was kann in den JSON-Bestelldaten weggelassen
 werden? Bauen Sie `OrderRestController` und `OrderRequest` entsprechend um.
 
