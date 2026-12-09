@@ -1,7 +1,6 @@
 package pizza.auth;
 
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -12,8 +11,7 @@ import org.springframework.web.client.RestClient;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-// exercise f): remove @Disabled once your own user management (d) and security configuration (e) are in place
-@Disabled
+// exercise f): the rules of exercise e), checked from the outside over HTTP
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class SecurityTest {
 

@@ -1,3 +1,5 @@
+### since chapter 180: admin requests log in as admin, orders are placed as the logged-in customer
+
 GET http://localhost:8080/products
 
 ###
@@ -7,10 +9,12 @@ GET http://localhost:8080/products/P-11
 ###
 
 GET http://localhost:8080/customers
+Authorization: Basic YWRtaW46cHdk
 
 ###
 
 POST http://localhost:8080/customers
+Authorization: Basic YWRtaW46cHdk
 Content-Type: application/json
 
 {
@@ -26,14 +30,15 @@ Content-Type: application/json
 ###
 
 GET http://localhost:8080/orders
+Authorization: Basic YWRtaW46cHdk
 
 ###
 
 POST http://localhost:8080/orders
+Authorization: Basic KzQ5IDEyMyA0NTY3ODk6NDAzMDI=
 Content-Type: application/json
 
 {
-  "phoneNumber": "+49 123 456789",
   "itemQuantities": {
     "P-11": 3,
     "P-12": 1
@@ -45,12 +50,12 @@ Content-Type: application/json
 ### a) unknown product
 GET http://localhost:8080/products/X-99
 
-### a) unknown customer
+### a) unknown customer: since chapter 180 the login fails with 401
 POST http://localhost:8080/orders
+Authorization: Basic MDAwMDowMDAw
 Content-Type: application/json
 
 {
-  "phoneNumber": "0000",
   "itemQuantities": {
     "P-11": 1
   }
@@ -58,6 +63,7 @@ Content-Type: application/json
 
 ### b) invalid customer
 POST http://localhost:8080/customers
+Authorization: Basic YWRtaW46cHdk
 Content-Type: application/json
 
 {
@@ -68,6 +74,7 @@ Content-Type: application/json
 
 ### b) valid customer with email
 POST http://localhost:8080/customers
+Authorization: Basic YWRtaW46cHdk
 Content-Type: application/json
 
 {
@@ -78,10 +85,10 @@ Content-Type: application/json
 
 ### b) invalid quantities
 POST http://localhost:8080/orders
+Authorization: Basic KzQ5IDEyMyA0NTY3ODk6NDAzMDI=
 Content-Type: application/json
 
 {
-  "phoneNumber": "+49 123 456789",
   "itemQuantities": {
     "P-11": 0,
     "P-12": null
@@ -98,10 +105,10 @@ GET http://localhost:8081/estimates?postalCode=40302
 
 ### a) order, customer in area 40
 POST http://localhost:8080/orders
+Authorization: Basic KzQ5IDEyMyA0NTY3ODk6NDAzMDI=
 Content-Type: application/json
 
 {
-  "phoneNumber": "+49 123 456789",
   "itemQuantities": {
     "P-11": 1
   }
@@ -109,6 +116,7 @@ Content-Type: application/json
 
 ### b) customer outside the known areas
 POST http://localhost:8080/customers
+Authorization: Basic YWRtaW46cHdk
 Content-Type: application/json
 
 {
@@ -123,10 +131,10 @@ Content-Type: application/json
 
 ### b) order, the delivery time service answers 404
 POST http://localhost:8080/orders
+Authorization: Basic KzQ5IDMwIDEyMzQ1OjEyMzQ1
 Content-Type: application/json
 
 {
-  "phoneNumber": "+49 30 12345",
   "itemQuantities": {
     "P-11": 1
   }
@@ -134,6 +142,7 @@ Content-Type: application/json
 
 ### b) customer in the overloaded area 99
 POST http://localhost:8080/customers
+Authorization: Basic YWRtaW46cHdk
 Content-Type: application/json
 
 {
@@ -148,10 +157,10 @@ Content-Type: application/json
 
 ### b) order, the delivery time service takes 5 seconds
 POST http://localhost:8080/orders
+Authorization: Basic KzQ5IDM2MSA5OTA4NDo5OTA4NA==
 Content-Type: application/json
 
 {
-  "phoneNumber": "+49 361 99084",
   "itemQuantities": {
     "P-11": 1
   }
@@ -167,9 +176,11 @@ GET http://localhost:8080/actuator/info
 
 ### c) log level of the order service
 GET http://localhost:8080/actuator/loggers/pizza.order
+Authorization: Basic YWRtaW46cHdk
 
 ### c) switch the order service to DEBUG at runtime
 POST http://localhost:8080/actuator/loggers/pizza.order
+Authorization: Basic YWRtaW46cHdk
 Content-Type: application/json
 
 {
@@ -178,10 +189,10 @@ Content-Type: application/json
 
 ### c) order, now with the debug output of the discount
 POST http://localhost:8080/orders
+Authorization: Basic KzQ5IDEyMyA0NTY3ODk6NDAzMDI=
 Content-Type: application/json
 
 {
-  "phoneNumber": "+49 123 456789",
   "itemQuantities": {
     "P-11": 1
   }
@@ -195,7 +206,7 @@ GET http://localhost:8080/actuator/health/deliveryTime
 ### admin:pwd                -> YWRtaW46cHdk
 ### +49 123 456789:40302     -> KzQ5IDEyMyA0NTY3ODk6NDAzMDI=
 
-### b) everything needs a login now: 401
+### b) everything needs a login now: 401 (public again after e)
 GET http://localhost:8080/products
 
 ### c) who am I, as the generated default user (take the password from the log)

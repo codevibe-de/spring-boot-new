@@ -37,7 +37,10 @@ class ActuatorTest {
 
     @Test
     void loggersEndpointIsExposed() {
-        String body = client.get().uri("/actuator/loggers/pizza.order").retrieve().body(String.class);
+        // chapter 180 exercise f): the loggers endpoint is for the admin only, health and info stay public
+        String body = client.get().uri("/actuator/loggers/pizza.order")
+                .headers(h -> h.setBasicAuth("admin", "pwd"))
+                .retrieve().body(String.class);
 
         assertThat(body).contains("effectiveLevel");
     }

@@ -3,6 +3,8 @@ package pizza.order;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
@@ -47,9 +49,12 @@ public class OrderRestController {
 
     @PostMapping(PLACE_ORDER_PATH)
     @ResponseStatus(HttpStatus.CREATED)
-    public OrderResponse placeOrder(@Valid @RequestBody OrderRequest orderRequest) {
+    public OrderResponse placeOrder(
+            @Valid @RequestBody OrderRequest orderRequest,
+            // chapter 180 exercise e): the user name of a customer is the phone number
+            @AuthenticationPrincipal UserDetails currentUser) {
         Order order = this.orderService.placeOrder(
-                orderRequest.phoneNumber,
+                currentUser.getUsername(),
                 orderRequest.itemQuantities);
         return OrderResponse.from(order);
     }
