@@ -189,3 +189,41 @@ Content-Type: application/json
 
 ### d) health of the delivery time service only
 GET http://localhost:8080/actuator/health/deliveryTime
+
+### --- chapter 180 ---
+### Basic-Auth: the header carries Base64 of "<user>:<password>"
+### admin:pwd                -> YWRtaW46cHdk
+### +49 123 456789:40302     -> KzQ5IDEyMyA0NTY3ODk6NDAzMDI=
+
+### b) everything needs a login now: 401
+GET http://localhost:8080/products
+
+### c) who am I, as the generated default user (take the password from the log)
+GET http://localhost:8080/me
+Authorization: Basic user <password-from-log>
+
+### d) who am I, as admin
+GET http://localhost:8080/me
+Authorization: Basic YWRtaW46cHdk
+
+### d) who am I, as customer Enrico Pallazzo
+GET http://localhost:8080/me
+Authorization: Basic KzQ5IDEyMyA0NTY3ODk6NDAzMDI=
+
+### e) public
+GET http://localhost:8080/orders/greeting
+
+### e) admin only: 401 without, 403 as customer, 200 as admin
+GET http://localhost:8080/customers
+Authorization: Basic YWRtaW46cHdk
+
+### e) order as logged-in customer
+POST http://localhost:8080/orders
+Authorization: Basic KzQ5IDEyMyA0NTY3ODk6NDAzMDI=
+Content-Type: application/json
+
+{
+  "itemQuantities": {
+    "P-11": 1
+  }
+}

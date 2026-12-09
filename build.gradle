@@ -6,7 +6,7 @@ plugins {
 }
 
 group = 'de.codevibe'
-version = '160'
+version = '180'
 
 java {
     toolchain {
