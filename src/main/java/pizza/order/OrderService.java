@@ -130,7 +130,7 @@ public class OrderService {
         }
     }
 
-    public Iterable<Order> getOrders() {
+    public List<Order> getOrders() {
         return this.orderRepository.findAll();
     }
 
